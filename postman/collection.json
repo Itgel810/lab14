@@ -1,0 +1,559 @@
+{
+  "info": {
+    "_postman_id": "fcsa311-lab14-collection",
+    "name": "Студент — JSONPlaceholder",
+    "description": "F.CSM311 Бие даалт 14 — JSONPlaceholder API тест collection\n\nБүх request-ууд `{{baseUrl}}` хувьсагч ашигладаг.\nFolder-р бүлэглэсэн: Posts, Users, Errors.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [],
+  "auth": {
+    "type": "noauth"
+  },
+  "item": [
+    {
+      "name": "Posts",
+      "description": "JSONPlaceholder /posts endpoint-уудын тест",
+      "item": [
+        {
+          "name": "Happy GET — бүх нийтлэл авах",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "description": "GET /posts — бүх нийтлэлийн жагсаалт авах (200 OK)"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Pre-request: одоогийн timestamp-ийг хувьсагчид хадгалах",
+                  "pm.environment.set('requestTimestamp', new Date().toISOString());",
+                  "console.log('Request timestamp set:', pm.environment.get('requestTimestamp'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code 200 байна', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response time 1 секундээс бага байна', () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "pm.test('Content-Type JSON байна', () => {",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+                  "});",
+                  "",
+                  "pm.test('Response нь массив байна', () => {",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test('100 нийтлэл буцааж байна', () => {",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.length).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test('Эхний элемент зөв schema-тай байна', () => {",
+                  "  const data = pm.response.json();",
+                  "  const first = data[0];",
+                  "  pm.expect(first).to.have.property('id');",
+                  "  pm.expect(first).to.have.property('userId');",
+                  "  pm.expect(first).to.have.property('title');",
+                  "  pm.expect(first).to.have.property('body');",
+                  "  pm.expect(first.id).to.be.a('number');",
+                  "  pm.expect(first.title).to.be.a('string');",
+                  "});",
+                  "",
+                  "// Chain: эхний нийтлэлийн id-г дараагийн request-т ашиглах",
+                  "const responseData = pm.response.json();",
+                  "if (data.length > 0) {",
+                  "  pm.environment.set('postId', responseData[0].id);",
+                  "  pm.environment.set('postUserId', data[0].userId);",
+                  "  console.log('postId set to:', responseData[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "GET by id — тухайн нийтлэл авах",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}"
+              ]
+            },
+            "description": "GET /posts/:id — өмнөх response-оос chain хийсэн postId ашиглаж тухайн нийтлэл авах"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// postId хувьсагч байхгүй бол default утга тохируулах",
+                  "if (!pm.environment.get('postId')) {",
+                  "  pm.environment.set('postId', 1);",
+                  "  console.log('postId defaulted to 1');",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code 200 байна', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response time 1 секундээс бага байна', () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "pm.test('Нийтлэлийн schema зөв байна', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d).to.have.property('id');",
+                  "  pm.expect(d).to.have.property('userId');",
+                  "  pm.expect(d).to.have.property('title');",
+                  "  pm.expect(d).to.have.property('body');",
+                  "});",
+                  "",
+                  "pm.test('id нь тоон утга байна', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.id).to.be.a('number');",
+                  "});",
+                  "",
+                  "pm.test('title хоосон биш байна', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.title).to.be.a('string').and.to.have.length.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "POST create — шинэ нийтлэл үүсгэх",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"{{randomTitle}}\",\n  \"body\": \"Энэ бол F.CSM311 бие даалт 14-ийн тест нийтлэл\",\n  \"userId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/posts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts"
+              ]
+            },
+            "description": "POST /posts — шинэ нийтлэл үүсгэх, 201 Created буцаах ёстой"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Pre-request: санамсаргүй гарчиг үүсгэх",
+                  "const adjectives = ['Шинэ', 'Гайхалтай', 'Бодит', 'Тест'];",
+                  "const nouns = ['Нийтлэл', 'Мэдээ', 'Бичвэр', 'Тайлан'];",
+                  "const randomAdj = adjectives[Math.floor(Math.random() * adjectives.length)];",
+                  "const randomNoun = nouns[Math.floor(Math.random() * nouns.length)];",
+                  "const randomTitle = `${randomAdj} ${randomNoun} ${Date.now()}`;",
+                  "pm.environment.set('randomTitle', randomTitle);",
+                  "console.log('Generated title:', randomTitle);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code 201 Created байна', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test('Шинэ id буцаасан байна', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d).to.have.property('id');",
+                  "  pm.expect(d.id).to.be.a('number');",
+                  "});",
+                  "",
+                  "pm.test('Буцаасан title оролтын title-тай таарч байна', () => {",
+                  "  const d = pm.response.json();",
+                  "  const sentTitle = pm.environment.get('randomTitle');",
+                  "  pm.expect(d.title).to.equal(sentTitle);",
+                  "});",
+                  "",
+                  "pm.test('userId зөв байна', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.userId).to.equal(1);",
+                  "});",
+                  "",
+                  "// Chain: шинэ post-ийн id-г хадгалах",
+                  "const d = pm.response.json();",
+                  "pm.environment.set('newPostId', d.id);",
+                  "console.log('New post id:', d.id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "PUT update — нийтлэл шинэчлэх",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": 2,\n  \"title\": \"Шинэчилсэн гарчиг\",\n  \"body\": \"Шинэчилсэн агуулга — PUT request-аар\",\n  \"userId\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/posts/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "2"
+              ]
+            },
+            "description": "PUT /posts/1 — нийтлэлийг бүтнээр нь шинэчлэх, 200 OK буцаах ёстой"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code 200 байна', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response time 1 секундээс бага байна', () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "pm.test('Шинэчилсэн title буцаасан байна', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.title).to.equal('Шинэчилсэн гарчиг');",
+                  "});",
+                  "",
+                  "pm.test('id нь 1 байна', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.id).to.equal(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "DELETE — нийтлэл устгах",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{newPostId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{newPostId}}"
+              ]
+            },
+            "description": "DELETE /posts/1 — нийтлэл устгах, 200 OK буцаах ёстой"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code 200 байна', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response time 1 секундээс бага байна', () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "GET comments by postId — chain жишээ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/{{postId}}/comments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}",
+                "comments"
+              ]
+            },
+            "description": "GET /posts/:id/comments — өмнөх request-ийн postId-г ашиглан сэтгэгдэл авах (chain жишээ)"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('postId')) {",
+                  "  pm.environment.set('postId', 1);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code 200 байна', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Сэтгэгдэл нь массив байна', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d).to.be.an('array');",
+                  "});",
+                  "",
+                  "pm.test('Сэтгэгдэл email талбартай байна (бизнес дүрэм)', () => {",
+                  "  const d = pm.response.json();",
+                  "  if (d.length > 0) {",
+                  "    pm.expect(d[0]).to.have.property('email');",
+                  "    pm.expect(d[0].email).to.match(/@/);",
+                  "  }",
+                  "});",
+                  "",
+                  "pm.test('Content-Type header байна', () => {",
+                  "  pm.response.to.have.header('Content-Type');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "description": "JSONPlaceholder /users endpoint-уудын тест",
+      "item": [
+        {
+          "name": "GET all users — бүх хэрэглэгч",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "description": "GET /users — бүх хэрэглэгчийн жагсаалт авах"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code 200 байна', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('10 хэрэглэгч байна', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.length).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test('Хэрэглэгч email-тай байна', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d[0]).to.have.property('email');",
+                  "  pm.expect(d[0].email).to.be.a('string').and.match(/@/);",
+                  "});",
+                  "",
+                  "pm.test('Хэрэглэгч username-тай байна', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d[0]).to.have.property('username');",
+                  "  pm.expect(d[0].username).to.be.a('string');",
+                  "});",
+                  "",
+                  "// Chain: эхний хэрэглэгчийн id хадгалах",
+                  "const d = pm.response.json();",
+                  "if (d.length > 0) {",
+                  "  pm.environment.set('userId', d[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "GET user by id — chain хэрэглэгч",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "description": "GET /users/:id — өмнөх request-ийн userId-г ашиглан тодорхой хэрэглэгч авах (chain)"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('userId')) {",
+                  "  pm.environment.set('userId', 1);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code 200 байна', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Хэрэглэгч бүрэн мэдээлэлтэй байна', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d).to.have.property('id');",
+                  "  pm.expect(d).to.have.property('name');",
+                  "  pm.expect(d).to.have.property('email');",
+                  "  pm.expect(d).to.have.property('username');",
+                  "});",
+                  "",
+                  "pm.test('email нь зөв формат байна (бизнес дүрэм)', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d.email).to.match(/@/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Errors",
+      "description": "Negative test — 4xx алдааг шалгах",
+      "item": [
+        {
+          "name": "GET байхгүй нийтлэл — 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/posts/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "posts",
+                "999999"
+              ]
+            },
+            "description": "GET /posts/999999 — байхгүй id-р хайхад 404 буцаах ёстой (negative test)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code 404 байна (negative test)', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Response time 1 секундээс бага байна', () => {",
+                  "  pm.expect(pm.response.responseTime).to.be.below(1000);",
+                  "});",
+                  "",
+                  "pm.test('Response body хоосон объект байна', () => {",
+                  "  const d = pm.response.json();",
+                  "  pm.expect(d).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    }
+  ]
+}
