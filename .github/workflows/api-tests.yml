@@ -1,0 +1,62 @@
+name: API Tests — Local Express Server
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+
+jobs:
+  newman:
+    name: Newman API Test Suite
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Repository-г татах
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Node.js суулгах
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # 3. Server dependencies суулгах
+      - name: Install server dependencies
+        run: cd server && npm install
+
+      # 4. Newman болон htmlextra reporter суулгах
+      - name: Install Newman & reporters
+        run: npm install -g newman newman-reporter-htmlextra
+
+      # 5. reports/ хавтас үүсгэх
+      - name: Create reports directory
+        run: mkdir -p reports
+
+      # 6. Express сервер background-д ажиллуулах
+      - name: Start local API server
+        run: |
+          node server/index.js &
+          sleep 2
+          echo "Server started"
+
+      # 7. Newman-р API тест ажиллуулах
+      - name: Run API tests
+        run: |
+          newman run postman/collection.json \
+            -e postman/env.ci.json \
+            --reporters cli,junit,htmlextra \
+            --reporter-junit-export reports/api.xml \
+            --reporter-htmlextra-export reports/api.html \
+            --reporter-htmlextra-title "F.CSM311 Lab14 — API Test Report" \
+            --reporter-htmlextra-logs
+
+      # 8. Тестийн тайланг artifact болгон хадгалах
+      - name: Upload test report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-test-report
+          path: reports/
+          retention-days: 30
